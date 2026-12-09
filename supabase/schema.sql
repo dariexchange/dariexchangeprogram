@@ -529,3 +529,16 @@ language sql stable security definer set search_path=public as $$
 $$;
 revoke all on function my_partner() from public, anon;
 grant execute on function my_partner() to authenticated;
+
+create or replace function submit_makeup_photo(p_id uuid, p_path text, p_name text) returns void
+language plpgsql security definer set search_path=public as $$
+declare m makeups;
+begin
+  select * into m from makeups where id = p_id;
+  if m.id is null or m.pair_id is distinct from my_pair() then raise exception 'not_allowed'; end if;
+  if m.status not in ('scheduled','rejected','submitted') then raise exception 'not_submittable'; end if;
+  if kst_now() > m.date + time '23:59:59' then raise exception 'deadline_passed'; end if;
+  if split_part(p_path, '/', 1) <> m.pair_id::text then raise exception 'bad_path'; end if;
+  update makeups set photo_path = p_path, photo_name = p_name, status = 'submitted', submitted_at = kst_now() where id = p_id;
+end $$;
+grant execute on function submit_makeup_photo(uuid, text, text) to authenticated;

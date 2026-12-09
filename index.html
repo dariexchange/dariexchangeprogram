@@ -1006,6 +1006,11 @@ p_kakao_h:['운영진과 매칭된 파트너에게만 공개됩니다. 보강 �
 pk_t:['파트너 카카오톡 ID','معرّف KakaoTalk للشريك'],pk_none:['파트너가 아직 카카오톡 ID를 등록하지 않았습니다.','لم يُضِف شريكك معرّف KakaoTalk بعد.'],
 pk_mk:['보강 날짜는 파트너와 카카오톡으로 먼저 정해 주세요.','اتفق مع شريكك على موعد التعويض عبر KakaoTalk أولًا.'],
 });
+Object.assign(S,{
+mk_replace_note:['사진을 제출했습니다. 운영진이 확인하기 전, {t}까지는 다른 사진으로 바꿀 수 있습니다.','تم إرسال الصورة. يمكنك استبدالها بصورة أخرى حتى {t} ما دام فريق التنظيم لم يراجعها بعد.'],
+mk_replace_btn:['사진 바꾸기','استبدال الصورة'],mk_new_photo:['새 인증 사진','صورة إثبات جديدة'],
+toast_replaced:['사진을 바꿨습니다.','تم استبدال الصورة.'],
+});
 function t(k,v){const e=S[k];let s=e?e[state.lang==='ar'?1:0]:'['+k+']';if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 const L=o=>o==null?'':typeof o==='string'?o:(o[state.lang]||o.ko||'');
 const uid=p=>p+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,6);
@@ -1271,6 +1276,8 @@ const photoDone=pid=>db.makeups.some(m=>m.requestedBy===pid&&m.status!=='cancell
 // 취소: 신청자 본인 · 사진 제출 전 · 해당 회차 정규 수업 시작 3시간 전까지
 // 수정·취소: 팀원 누구나 · 사진 제출 전 · 다음 회차 수업 시작 전까지
 function cancelDeadline(m){const pr=db.pairs.find(x=>x.id===m.pairId);if(!pr)return '';const w=roundWindows(pr).find(x=>x.r.no===m.round);return w?w.until:''}
+// 사진 바꾸기: 제출 후 운영진 확인 전 · 보강 당일 23:59까지
+const canReplace=m=>m.status==='submitted'&&NOW_()<=mkDeadline(m);
 const canCancel=(m,pid)=>inPair(m,pid)&&m.status==='scheduled'&&!m.photo&&NOW_()<cancelDeadline(m);
 function reqOptions(p){const pr=pairOf(p.id);if(!pr)return[];return roundWindows(pr).filter(x=>NOW_()<x.deadline&&!db.makeups.some(m=>m.pairId===pr.id&&m.round===x.r.no&&!['absent','cancelled'].includes(m.status))&&!attOf(p.id)[x.r.no])}
 function sessionsFor(pid){const pr=pairOf(pid);return pr?rounds().map(r=>({r,...sessOf(pr,r)})):[]}
@@ -1684,16 +1691,17 @@ function mkReqCard(p){
 }
 function mkSubCard(p){
   const pr=pairOf(p.id);
-  const list=pr?pairMakeups(pr).filter(m=>['scheduled','rejected'].includes(mkState(m))):[];
+  const list=pr?pairMakeups(pr).filter(m=>['scheduled','rejected'].includes(mkState(m))||canReplace(m)):[];
   const head=`<h3 class="h3">${ic('upload')} ${t('mk_sub_t')}</h3><p class="small muted" style="margin-bottom:12px">${t('mk_sub_d')}</p>`;
   if(!list.length)return head+`<div class="note">${ic('info')}<span>${t('mk_sub_none')}</span></div>`;
   return head+list.map(m=>`<div class="mk-sub"><div class="row between gap-s"><span><span class="wk-tag">${t('round_n',{n:m.round})}</span> <b class="small">${fmtDT(mkStart(m))}</b></span>${mkBadge(mkState(m))}</div>
     <p class="xs muted" style="margin-top:4px">${t('mk_deadline',{t:fmtDT(mkDeadline(m))})}</p>
     ${m.status==='scheduled'&&NOW_()<mkStart(m)?`<p class="xs" style="margin-top:2px;color:var(--primary)">${ic('info')} ${t('mk_sub_early')}</p>`:''}
     ${m.status==='rejected'&&m.review?`<p class="xs" style="margin-top:6px"><b>${t('mk_review')}:</b> ${esc(m.review)} · ${t('mk_resub')}</p>`:''}
+    ${canReplace(m)?`<p class="xs" style="margin-top:6px">${t('mk_replace_note',{t:fmtDT(mkDeadline(m))})} <button type="button" class="btn btn-g btn-xs" data-act="evView" data-id="${m.id}">${ic('eye')} ${t('mk_photo_view')}</button></p>`:''}
     ${false?``:`<form data-form="mksub" data-id="${m.id}" class="stack-s mt-s">
-      <div class="file-drop">${ic('upload')} <b>${t('mk_photo')}</b><input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required><span class="hint" style="display:block;margin-top:6px">${t('mk_photo_h')}</span></div>
-      <div class="form-err" id="sub-err-${m.id}"></div><button class="btn btn-p btn-sm">${t('mk_sub_btn')}</button></form>`}</div>`).join('');
+      <div class="file-drop">${ic('upload')} <b>${canReplace(m)?t('mk_new_photo'):t('mk_photo')}</b><input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required><span class="hint" style="display:block;margin-top:6px">${t('mk_photo_h')}</span></div>
+      <div class="form-err" id="sub-err-${m.id}"></div><button class="btn btn-p btn-sm">${canReplace(m)?t('mk_replace_btn'):t('mk_sub_btn')}</button></form>`}</div>`).join('');
 }
 function mkHistItem(m){const by=part(m.requestedBy);const me_=me()?.pid;const cc=me_&&canCancel(m,me_);
   return `<div class="list-i" style="align-items:flex-start"><span class="wk-tag">${t('round_n',{n:m.round})}</span><div class="grow small"><b>${fmtDT(mkStart(m))}</b><p class="xs muted">${t('mk_by',{name:esc(by?.name||'')})}</p>${m.review?`<p class="xs" style="margin-top:4px"><b>${t('mk_review')}:</b> ${esc(m.review)}</p>`:''}${m.photo?`<button class="btn btn-g btn-xs" style="margin-inline-start:-10px" data-act="evView" data-id="${m.id}">${ic('eye')} ${t('mk_photo_view')}</button>`:''}${cc?`<div class="row gap-s mt-s"><button class="btn btn-o btn-xs" data-act="mkEdit" data-id="${m.id}">${t('mk_edit')}</button><button class="btn btn-d btn-xs" data-act="mkCancel" data-id="${m.id}">${t('mk_cancel')}</button><span class="xs muted">${t('mk_cancel_until',{t:fmtDT(cancelDeadline(m))})}</span></div>`:''}</div>${mkBadge(mkState(m))}</div>`}
@@ -2073,8 +2081,8 @@ const F={
     const file=fd.get('photo');if(!file||!file.size)return show(t('err_photo'));
     if(!/^image\/(png|jpe?g|webp)$/.test(file.type)&&!['png','jpg','jpeg','webp'].includes(extOf(file.name)))return show(t('err_img'));
     if(file.size>MAX_MB*1048576)return show(t('err_size'));
-    const m=db.makeups.find(x=>x.id===id);if(!m||!['scheduled','rejected'].includes(mkState(m)))return show(t('err_deadline'));
-    await api.submitMakeupPhoto(id,file);toast(t('toast_sub'));render()},
+    const m=db.makeups.find(x=>x.id===id);const repl=!!m&&canReplace(m);if(!m||!(['scheduled','rejected'].includes(mkState(m))||repl))return show(t('err_deadline'));
+    await api.submitMakeupPhoto(id,file);toast(t(repl?'toast_replaced':'toast_sub'));render()},
   mkreview(f,fd,sub){const decision=sub?.value;const review=fd.get('review').trim();if(decision==='rejected'&&!review){toast(t('err_review'),'err');f.review.focus();return}
     api.reviewMakeup(f.dataset.id,decision,review);toast(t('toast_saved'));render()},
 
