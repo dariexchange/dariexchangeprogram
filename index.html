@@ -1011,6 +1011,7 @@ mk_replace_note:['사진을 제출했습니다. 운영진이 확인하기 전, {
 mk_replace_btn:['사진 바꾸기','استبدال الصورة'],mk_new_photo:['새 인증 사진','صورة إثبات جديدة'],
 toast_replaced:['사진을 바꿨습니다.','تم استبدال الصورة.'],
 });
+Object.assign(S,{dl_missing_live:['파일을 찾을 수 없습니다. 삭제되었거나 이동된 파일입니다.','الملف غير موجود، ربما حُذف أو نُقل.']});
 function t(k,v){const e=S[k];let s=e?e[state.lang==='ar'?1:0]:'['+k+']';if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 const L=o=>o==null?'':typeof o==='string'?o:(o[state.lang]||o.ko||'');
 const uid=p=>p+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,6);
@@ -1944,7 +1945,7 @@ function loginModal(){if(LIVE)return liveLoginModal();
   <div class="stack-s mt">${demoAccounts()}</div><div class="note mt">${ic('info')}<span class="xs">${t('lg_note')}</span></div>`);
 }
 async function previewMat(m){
-  const blob=await matBlob(m);if(!blob){toast(t('dl_missing'),'err');return}
+  const blob=await matBlob(m);if(!blob){toast(t(LIVE?'dl_missing_live':'dl_missing'),'err');return}
   let body;const ext=extOf(m.fileName||'');
   if(m.kind==='text'||/^text\//.test(m.mime||'')||['txt','md','csv'].includes(ext)){const tx=(await blob.text()).replace(/^﻿/,'');body=`<pre class="preview">${esc(tx)}</pre>`}
   else if(/^image\//.test(m.mime||'')||['png','jpg','jpeg','webp'].includes(ext)){state._url=URL.createObjectURL(blob);body=`<img class="preview-img" src="${state._url}" alt="">`}
@@ -1997,7 +1998,7 @@ const A={
     const on=cur.has(k);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));keepProfileDraft()},
   matR(el){state.matR=el.dataset.v;render()},matL(el){state.matL=el.dataset.v;render()},
   matPreview(el){previewMat(db.materials.find(m=>m.id===el.dataset.id))},
-  async matDownload(el){const m=db.materials.find(x=>x.id===el.dataset.id);const b=await matBlob(m);if(!b){toast(t('dl_missing'),'err');return}saveFile(m.fileName,b)},
+  async matDownload(el){const m=db.materials.find(x=>x.id===el.dataset.id);const b=await matBlob(m);if(!b){toast(t(LIVE?'dl_missing_live':'dl_missing'),'err');return}saveFile(m.fileName,b)},
   matDelete(el){const m=db.materials.find(x=>x.id===el.dataset.id);if(m&&role()==='admin'){api.delMaterial(m.id);toast(t('toast_deleted'));render()}},
   viewProf(el){openModal(profModal(part(el.dataset.id)),true)},
 
@@ -2019,11 +2020,11 @@ const A={
     saveFile(`DARI_${db.settings.cohort}_attendance.csv`,new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}))},
 
   certIssue(el){const p=part(el.dataset.p);openModal(`<h2>${t('cert_up')}</h2><p class="small muted">${esc(p.name)} · ${t('sideS_'+p.side)}</p><form data-form="cert" data-p="${p.id}" class="stack-s mt"><div class="file-drop">${ic('upload')} <b>${t('cert_file')}</b><input type="file" name="file" accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg" required><span class="hint" style="display:block;margin-top:6px">${t('cert_file_h')}</span></div><div class="form-err" id="ct-err"></div><div class="row gap"><button class="btn btn-p">${ic('upload')} ${t('cert_up')}</button><button type="button" class="btn btn-g" data-act="closeModal">${t('cancel')}</button></div></form>`)},
-  async certDl(el){const c=db.certs[el.dataset.p];if(!c||!c.fileId)return;const b=await getFile('certs',c.fileId);if(!b){toast(t('dl_missing'),'err');return}saveFile(c.fileName||'certificate.pdf',b)},
+  async certDl(el){const c=db.certs[el.dataset.p];if(!c||!c.fileId)return;const b=await getFile('certs',c.fileId);if(!b){toast(t(LIVE?'dl_missing_live':'dl_missing'),'err');return}saveFile(c.fileName||'certificate.pdf',b)},
   certUndo(el){api.undoCert(el.dataset.p);toast(t('toast_cert_undo'));render()},
   mkFilter(el){state.mkFilter=el.dataset.s;render()},
   async evView(el){const m=db.makeups.find(x=>x.id===el.dataset.id);if(!m||!m.photo)return;let src;
-    if(m.photo.seed){src='data:image/svg+xml;utf8,'+encodeURIComponent(seedPhoto(m))}else{const b=await getFile('evidence',m.photo.fileId);if(!b){toast(t('dl_missing'),'err');return}state._url=URL.createObjectURL(b);src=state._url}
+    if(m.photo.seed){src='data:image/svg+xml;utf8,'+encodeURIComponent(seedPhoto(m))}else{const b=await getFile('evidence',m.photo.fileId);if(!b){toast(t(LIVE?'dl_missing_live':'dl_missing'),'err');return}state._url=URL.createObjectURL(b);src=state._url}
     openModal(`<h2>${t('mk_photo')} · ${t('round_n',{n:m.round})}</h2><p class="small muted">${fmtDT(mkStart(m))}</p><img class="preview-img mt" src="${src}" alt="">`,true)},
   mkCancel(el){const m=db.makeups.find(x=>x.id===el.dataset.id);openModal(`<h2>${t('mk_cancel_q')}</h2><p class="small muted">${t('round_n',{n:m.round})} · ${fmtDT(mkStart(m))}</p><div class="note warn mt">${ic('info')}<span>${t('mk_cancel_d')}</span></div><div class="row gap mt"><button class="btn btn-d" data-act="mkCancelYes" data-id="${m.id}">${t('mk_cancel')}</button><button class="btn btn-g" data-act="closeModal">${t('cancel')}</button></div>`)},
   mkEdit(el){const m=db.makeups.find(x=>x.id===el.dataset.id);if(!m)return;const until=cancelDeadline(m);
