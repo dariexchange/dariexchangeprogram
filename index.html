@@ -1652,7 +1652,7 @@ function myAtt(p){
   const head=st==='issued'?t('st_issued'):st==='eligible'?t('st_eligible'):t('st_progress',{n:req-n});
   const rows=rounds().map(r=>{const s=pr?sessOf(pr,r):null;const v=a[r.no];const past=s&&s.date<TODAY_();
     return `<div class="list-i" style="align-items:flex-start"><span class="wk-tag">${t('round_n',{n:r.no})}</span><div class="grow small"><b>${esc(L(r.topic))}</b><span class="muted"> · ${fmtDate(r.date)}</span>${v&&v.n?`<p class="xs muted" style="margin-top:2px">${t('act_note')}: ${esc(v.n)}</p>`:''}</div>${v?attBadge(v.s):`<span class="badge">${past?t('st_unrec'):t('st_up')}</span>`}</div>`}).join('');
-  const hist=pr?pairMakeups(pr).sort((x,y)=>y.requestedAt.localeCompare(x.requestedAt)):[];
+  const hist=pr?pairMakeups(pr).filter(m=>m.status!=='cancelled').sort((x,y)=>y.requestedAt.localeCompare(x.requestedAt)):[];
   return `<div class="dash-grid">
     <div class="card c7"><h3 class="h3" style="margin-bottom:6px">${ic('check')} ${t('att_t')}</h3><div class="list">${rows}</div>
       <div class="cp-block"><div class="row between gap-s"><b>${ic('award')} ${t('cp_progress')}</b><span class="badge ${st==='progress'?'':'b-ok'}">${head}</span></div>
