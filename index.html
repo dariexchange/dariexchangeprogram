@@ -1012,10 +1012,6 @@ mk_replace_btn:['사진 바꾸기','استبدال الصورة'],mk_new_photo:[
 toast_replaced:['사진을 바꿨습니다.','تم استبدال الصورة.'],
 });
 Object.assign(S,{dl_missing_live:['파일을 찾을 수 없습니다. 삭제되었거나 이동된 파일입니다.','الملف غير موجود، ربما حُذف أو نُقل.']});
-Object.assign(S,{
-mk_rule_r6:['보강 시작 시간은 두 나라 모두 무리 없는 시간으로, 한국 시간 16:00~22:00 (알제리 시간 08:00~14:00) 사이에서만 정할 수 있습니다.','يمكن تحديد بداية الحصة التعويضية فقط بين 08:00 و14:00 بتوقيت الجزائر (16:00–22:00 بتوقيت كوريا)، ليكون الموعد مناسبًا في البلدين.'],
-err_hour:['보강 시작 시간은 한국 시간 16:00~22:00 (알제리 시간 08:00~14:00) 사이로 정해 주세요.','اختر بداية الحصة بين 08:00 و14:00 بتوقيت الجزائر (16:00–22:00 بتوقيت كوريا).'],
-});
 function t(k,v){const e=S[k];let s=e?e[state.lang==='ar'?1:0]:'['+k+']';if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 const L=o=>o==null?'':typeof o==='string'?o:(o[state.lang]||o.ko||'');
 const uid=p=>p+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,6);
@@ -1283,8 +1279,6 @@ const photoDone=pid=>db.makeups.some(m=>m.requestedBy===pid&&m.status!=='cancell
 function cancelDeadline(m){const pr=db.pairs.find(x=>x.id===m.pairId);if(!pr)return '';const w=roundWindows(pr).find(x=>x.r.no===m.round);return w?w.until:''}
 // 사진 바꾸기: 제출 후 운영진 확인 전 · 보강 당일 23:59까지
 const canReplace=m=>m.status==='submitted'&&NOW_()<=mkDeadline(m);
-// 보강 시작 가능 시간: 한국 16:00~22:00 (알제리 08:00~14:00)
-const MK_H0='16:00',MK_H1='22:00';const okHour=when=>{const h=String(when||'').slice(11,16);return h>=MK_H0&&h<=MK_H1};
 const canCancel=(m,pid)=>inPair(m,pid)&&m.status==='scheduled'&&!m.photo&&NOW_()<cancelDeadline(m);
 function reqOptions(p){const pr=pairOf(p.id);if(!pr)return[];return roundWindows(pr).filter(x=>NOW_()<x.deadline&&!db.makeups.some(m=>m.pairId===pr.id&&m.round===x.r.no&&!['absent','cancelled'].includes(m.status))&&!attOf(p.id)[x.r.no])}
 function sessionsFor(pid){const pr=pairOf(pid);return pr?rounds().map(r=>({r,...sessOf(pr,r)})):[]}
@@ -1676,7 +1670,7 @@ function myAtt(p){
 }
 function mkReqCard(p){
   const pr=pairOf(p.id);
-  const rules=`<ul class="rules">${['r3','r6','r0','r1','r2','r4','r5'].map(k=>`<li>${ic('check')}<span>${t('mk_rule_'+k)}</span></li>`).join('')}</ul>`;
+  const rules=`<ul class="rules">${['r3','r0','r1','r2','r4','r5'].map(k=>`<li>${ic('check')}<span>${t('mk_rule_'+k)}</span></li>`).join('')}</ul>`;
   let head=`<h3 class="h3">${ic('plus')} ${t('mk_req_t')}</h3>${rules}`;
   if(!pr)return head+`<div class="note">${ic('info')}<span>${t('sched_nopair')}</span></div>`;
   const pq=partnerOf(p.id);const kk=pq?`<div class="note pri" style="padding:10px 12px;margin-bottom:10px;display:block"><div class="small" style="margin-bottom:6px">${ic('users')} ${t('pk_mk')} <b>${esc(pq.name)}</b></div>${kakaoLine(pq)}</div>`:'';
@@ -2067,7 +2061,6 @@ const F={
   mkedit(f,fd){const m=db.makeups.find(x=>x.id===f.dataset.id);const err=$('#me-err');const show=x=>{err.textContent=x;err.classList.add('show')};
     if(!m||!canCancel(m,me()?.pid))return show(t('err_cancel'));const until=cancelDeadline(m);const when=tzToKST(f,fd);
     if(!when||!(when>NOW_()&&when<until))return show(t('err_window',{t:plainDT(until)}));
-    if(!okHour(when))return show(t('err_hour'));
     api.rescheduleMakeup(m.id,when.slice(0,10),when.slice(11,16));closeModal();toast(t('toast_mk_edit'));render()},
   async material(f,fd){const err=$('#mu-err');const show=m=>{err.textContent=m;err.classList.add('show')};
     const file=fd.get('file'),url=fd.get('url').trim();
@@ -2083,7 +2076,6 @@ const F={
     if(usedRequest(p.id))return show(t('mk_used'));
     const o=reqOptions(p).find(x=>x.r.no===+fd.get('round'));if(!o)return show(t('err_deadline'));
     const when=tzToKST(f,fd);if(!when||!(when>NOW_()&&when<o.until))return show(t('err_window',{t:plainDT(o.until)}));
-    if(!okHour(when))return show(t('err_hour'));
     if(!fd.get('agree'))return show(t('mk_req_agree'));
     api.requestMakeup(pairOf(p.id),o.r.no,p.id,when.slice(0,10),when.slice(11,16));state.reqR=null;toast(t('toast_req'));render()},
   async mksub(f,fd){const id=f.dataset.id;const err=$('#sub-err-'+id);const show=m=>{err.textContent=m;err.classList.add('show')};
@@ -2160,7 +2152,7 @@ function busy(){const a=document.activeElement;return $('#modal').classList.cont
 function scheduleReload(){clearTimeout(rtTimer);rtTimer=setTimeout(async()=>{if(busy()){rtPending=true;scheduleReload();return}rtPending=false;try{await liveLoad();render()}catch(e){console.error(e)}},500)}
 function subscribeRealtime(){sb.channel('dari-live').on('postgres_changes',{event:'*',schema:'public'},scheduleReload).subscribe()}
 
-const ERRMAP={bad_hour:'err_hour',already_requested:'mk_used',not_cancellable:'err_cancel',deadline_passed:'err_deadline',out_of_window:'err_deadline',round_taken:'mk_req_none',already_recorded:'mk_req_none',
+const ERRMAP={already_requested:'mk_used',not_cancellable:'err_cancel',deadline_passed:'err_deadline',out_of_window:'err_deadline',round_taken:'mk_req_none',already_recorded:'mk_req_none',
   not_allowed:'err_cancel',too_early:'mk_sub_wait',not_submittable:'err_deadline',review_required:'err_review',admins_only:'ad_forbidden_t'};
 function authErrText(m){m=String(m||'');const l=m.toLowerCase();
   if(l.includes('rate limit')||l.includes('too many'))return t('lv_e_rate');
